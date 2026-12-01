@@ -249,7 +249,9 @@ export function ChecklistInstanceWorkspace({
               <div className="flex items-start justify-between gap-2">
               <div>
                 {instance.event_date && (
-                  <p className="font-semibold text-accent">{instance.event_date}</p>
+                  <p className="font-semibold text-accent">
+                    {new Date(`${instance.event_date}T00:00:00`).toLocaleDateString('de-CH')}
+                  </p>
                 )}
                 {instance.event_context && (
                   <p className="text-sm text-text-muted">{instance.event_context}</p>
@@ -302,7 +304,9 @@ export function ChecklistInstanceWorkspace({
             <p className="text-sm text-text-muted text-center">{selectedInstance.teamName}</p>
           )}
           {selectedInstance.event_date && (
-            <p className="text-xs text-text-muted text-center">{selectedInstance.event_date}</p>
+            <p className="text-xs text-text-muted text-center">
+              {new Date(`${selectedInstance.event_date}T00:00:00`).toLocaleDateString('de-CH')}
+            </p>
           )}
           {selectedInstance.event_context && (
             <p className="text-xs text-text-muted text-center">{selectedInstance.event_context}</p>

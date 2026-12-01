@@ -126,7 +126,7 @@ export function ChecklistsAdminPage() {
                       setInstancesChecklist(checklist);
                     }}
                   >
-                    🗂 Instanzen
+                    📅 Termine
                   </Button>
                   <Button
                     size="sm"
