@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { todayIso } from '../../lib/dates';
 import type {
   Checklist,
   ChecklistItem,
@@ -18,6 +19,19 @@ export interface ChecklistInstanceRow extends ChecklistInstance {
   items: ChecklistItem[];
   completions: Record<string, ChecklistItemCompletion | undefined>;
   progress: { total: number; completed: number };
+}
+
+// Kommende Termine zuerst (nächster zuoberst), dann Termine ohne Datum,
+// vergangene zuunterst (jüngster zuerst).
+export function sortInstancesByDate<T extends Pick<ChecklistInstanceRow, 'event_date' | 'created_at'>>(list: T[]): T[] {
+  const today = todayIso();
+  const rank = (i: T) => (!i.event_date ? 1 : i.event_date >= today ? 0 : 2);
+  return [...list].sort((a, b) => {
+    const diff = rank(a) - rank(b);
+    if (diff !== 0) return diff;
+    if (!a.event_date || !b.event_date) return a.created_at.localeCompare(b.created_at);
+    return rank(a) === 0 ? a.event_date.localeCompare(b.event_date) : b.event_date.localeCompare(a.event_date);
+  });
 }
 
 export async function fetchChecklists(): Promise<ChecklistRow[]> {

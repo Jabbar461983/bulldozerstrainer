@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BackButton, Button } from '../../components/Button';
 import { Card } from '../../components/Card';
-import { fetchChecklistInstances, toggleChecklistItem, saveChecklistCompletion, saveChecklistProgress, createChecklistInstance, deleteChecklistInstance } from './api';
+import { fetchChecklistInstances, toggleChecklistItem, saveChecklistCompletion, saveChecklistProgress, createChecklistInstance, deleteChecklistInstance, sortInstancesByDate } from './api';
 import { useAuth } from '../../auth/AuthContext';
 import type { ChecklistRow, ChecklistInstanceRow } from './api';
 import { ChecklistItemAttachments } from './ChecklistItemAttachments';
@@ -234,7 +234,7 @@ export function ChecklistInstanceWorkspace({
         <h2 className="text-xl font-bold">Instanz auswählen</h2>
         {error && <p className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{error}</p>}
         <div className="space-y-2">
-          {instances.map((instance) => (
+          {sortInstancesByDate(instances).map((instance) => (
             <Card
               key={instance.id}
               role="button"

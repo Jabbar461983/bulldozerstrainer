@@ -10,6 +10,7 @@ import {
   fetchArchivedChecklistInstances,
   deleteChecklistInstance,
   createChecklistInstance,
+  sortInstancesByDate,
 } from './api';
 import type { ChecklistRow, ChecklistInstanceRow } from './api';
 
@@ -103,9 +104,7 @@ export function ChecklistInstancesManagerDialog({ checklist, onClose }: Checklis
         fetchChecklistInstances(checklist.id),
         fetchArchivedChecklistInstances(checklist.id),
       ]);
-      const all = [...active, ...archived].sort((a, b) =>
-        (b.event_date ?? b.created_at).localeCompare(a.event_date ?? a.created_at),
-      );
+      const all = sortInstancesByDate([...active, ...archived]);
       setInstances(all);
       setSelectedIds(new Set());
     } catch (err) {
