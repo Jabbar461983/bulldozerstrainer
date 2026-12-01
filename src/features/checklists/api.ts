@@ -5,9 +5,7 @@ import type {
   ChecklistInstance,
   ChecklistItemCompletion,
 } from '../../types/database';
-import { jsPDF } from 'jspdf';
 import { sanitizeForStorageKey } from '../../lib/storagePath';
-import { buildChecklistItemTree } from './itemTree';
 
 export interface ChecklistRow extends Checklist {
   items: ChecklistItem[];
@@ -546,80 +544,11 @@ export async function deleteChecklistItemAttachment(attachmentId: string): Promi
 }
 
 export async function exportChecklistToPDF(checklist: ChecklistRow): Promise<void> {
-  const doc = new jsPDF();
-  let yPos = 20;
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 15;
-  const maxWidth = doc.internal.pageSize.getWidth() - 2 * margin;
-
-  // Title
-  doc.setFontSize(16);
-  doc.setFont('helvetica', 'bold');
-  doc.text(checklist.title, margin, yPos);
-  yPos += 10;
-
-  // Description if exists
-  if (checklist.description) {
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    const descLines = doc.splitTextToSize(checklist.description, maxWidth);
-    doc.text(descLines, margin, yPos);
-    yPos += descLines.length * 5 + 5;
+  let teamNames: string[] = [];
+  if (!checklist.is_global && checklist.teamIds.length > 0) {
+    const { data } = await supabase.from('teams').select('id, name').in('id', checklist.teamIds);
+    teamNames = ((data ?? []) as { id: string; name: string }[]).map((t) => t.name).sort((a, b) => a.localeCompare(b, 'de-CH'));
   }
-
-  // Meta info
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100);
-  const metaInfo = [];
-  if (checklist.is_global) {
-    metaInfo.push('Global');
-  } else if (checklist.teamIds.length > 0) {
-    metaInfo.push(`Teams: ${checklist.teamIds.length}`);
-  }
-  if (checklist.has_reporting) {
-    metaInfo.push('Mit Reporting');
-  }
-  const stepCount = checklist.items.filter((i) => !i.is_section).length;
-  if (stepCount > 0) {
-    metaInfo.push(`${stepCount} Punkte`);
-  }
-  if (metaInfo.length > 0) {
-    doc.text(metaInfo.join(' • '), margin, yPos);
-    yPos += 8;
-  }
-
-  // Separator
-  doc.setDrawColor(200);
-  doc.line(margin, yPos, doc.internal.pageSize.getWidth() - margin, yPos);
-  yPos += 10;
-
-  // Items in hierarchischer Reihenfolge (Überschrift, direkt gefolgt von
-  // ihren Unterpunkten, über beliebig viele Ebenen).
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(0);
-
-  for (const { item, depth } of buildChecklistItemTree(checklist.items)) {
-    const lineHeight = item.is_section ? 7 : 5;
-    if (yPos > pageHeight - (item.is_section ? 20 : 15)) {
-      doc.addPage();
-      yPos = 20;
-    }
-    const indent = margin + depth * 5;
-    if (item.is_section) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(depth === 0 ? 11 : 10);
-      doc.text(item.title, indent, yPos);
-      if (depth === 0) yPos += 2;
-    } else {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.text(`☐ ${item.title}`, indent, yPos);
-    }
-    yPos += lineHeight;
-  }
-
-  // Generate PDF
-  const fileName = `Checkliste_${checklist.title.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
-  doc.save(fileName);
+  const { exportChecklistPdf } = await import('./checklistPdf');
+  await exportChecklistPdf(checklist, teamNames);
 }
